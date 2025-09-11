@@ -1,5 +1,7 @@
-package edu.nfeen.taskmanagement;
+package edu.nfeen.taskmanagement.tasks.datasource.mapper;
 
+import edu.nfeen.taskmanagement.tasks.datasource.model.TaskEntity;
+import edu.nfeen.taskmanagement.tasks.domain.model.Task;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -12,19 +14,21 @@ public class DatasourceMapper {
                 taskEntity.getStatus(),
                 taskEntity.getCreateDateTime(),
                 taskEntity.getDeadlineDate(),
-                taskEntity.getPriority()
+                taskEntity.getPriority(),
+                taskEntity.getDoneDateTime()
         );
     }
 
-    public Task toEntity(Task task) {
-        return new Task(
+    public TaskEntity toEntity(Task task) {
+        return new TaskEntity(
                 task.id(),
                 task.creatorId(),
                 task.assignedUserId(),
                 task.status(),
                 task.createDateTime(),
                 task.deadlineDate(),
-                task.priority()
+                task.taskPriority(),
+                task.doneDateTime()
         );
     }
 }

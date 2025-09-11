@@ -1,5 +1,7 @@
-package edu.nfeen.taskmanagement;
+package edu.nfeen.taskmanagement.tasks.datasource.model;
 
+import edu.nfeen.taskmanagement.tasks.domain.TaskPriority;
+import edu.nfeen.taskmanagement.tasks.domain.TaskStatus;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -11,36 +13,40 @@ public class TaskEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "creator_id")
+    @Column(name = "creator_id", nullable = false)
     private Long creatorId;
 
-    @Column(name = "assigned_user_id")
+    @Column(name = "assigned_user_id", nullable = false)
     private Long assignedUserId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status")
+    @Column(name = "status", nullable = false)
     private TaskStatus status;
 
-    @Column(name = "create_date_time")
+    @Column(name = "create_date_time", nullable = false)
     private LocalDateTime createDateTime;
 
-    @Column(name = "deadline_date")
+    @Column(name = "deadline_date", nullable = false)
     private LocalDateTime deadlineDate;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "priority")
-    private Priority priority;
+    @Column(name = "priority", nullable = false)
+    private TaskPriority taskPriority;
+
+    @Column(name = "done_date_time")
+    private LocalDateTime doneDateTime;
 
     public TaskEntity() {}
 
-    public TaskEntity(Long id, Long creatorId, Long assignedUserId, TaskStatus status, LocalDateTime createDateTime, LocalDateTime deadlineDate, Priority priority) {
+    public TaskEntity(Long id, Long creatorId, Long assignedUserId, TaskStatus status, LocalDateTime createDateTime, LocalDateTime deadlineDate, TaskPriority taskPriority, LocalDateTime doneDateTime) {
         this.id = id;
         this.creatorId = creatorId;
         this.assignedUserId = assignedUserId;
         this.status = status;
         this.createDateTime = createDateTime;
         this.deadlineDate = deadlineDate;
-        this.priority = priority;
+        this.taskPriority = taskPriority;
+        this.doneDateTime = doneDateTime;
     }
 
     public Long getId() {
@@ -91,11 +97,19 @@ public class TaskEntity {
         this.deadlineDate = deadlineDate;
     }
 
-    public Priority getPriority() {
-        return priority;
+    public TaskPriority getPriority() {
+        return taskPriority;
     }
 
-    public void setPriority(Priority priority) {
-        this.priority = priority;
+    public void setPriority(TaskPriority taskPriority) {
+        this.taskPriority = taskPriority;
+    }
+
+    public LocalDateTime getDoneDateTime() {
+        return doneDateTime;
+    }
+
+    public void setDoneDateTime(LocalDateTime doneDateTime) {
+        this.doneDateTime = doneDateTime;
     }
 }

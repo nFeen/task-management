@@ -1,4 +1,4 @@
-package edu.nfeen.taskmanagement;
+package edu.nfeen.taskmanagement.tasks.domain;
 
 public enum TaskStatus {
     CREATED,

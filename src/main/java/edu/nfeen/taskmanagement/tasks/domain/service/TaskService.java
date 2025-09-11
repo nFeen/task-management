@@ -1,10 +1,17 @@
-package edu.nfeen.taskmanagement.service;
+package edu.nfeen.taskmanagement.tasks.domain.service;
 
-import edu.nfeen.taskmanagement.*;
+import edu.nfeen.taskmanagement.tasks.datasource.mapper.DatasourceMapper;
+import edu.nfeen.taskmanagement.tasks.datasource.model.TaskEntity;
+import edu.nfeen.taskmanagement.tasks.datasource.repository.TaskRepository;
+import edu.nfeen.taskmanagement.tasks.domain.TaskStatus;
+import edu.nfeen.taskmanagement.tasks.domain.model.Task;
+import edu.nfeen.taskmanagement.tasks.web.controller.TaskSearchFilter;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -19,7 +26,7 @@ public class TaskService {
 
     public Task findTaskById(long id) {
         return datasourceMapper.toDomain(
-                taskRepository.findById(id).orElseThrow(EntityNotFoundException::new)
+                taskRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Task with id " + id + " not found"))
         );
     }
 
@@ -35,21 +42,13 @@ public class TaskService {
         if (task.deadlineDate().isBefore(task.createDateTime())) {
             throw new IllegalArgumentException("Deadline date cannot be before create date");
         }
-        if (task.id() != null) {
-            throw new IllegalArgumentException("Task ID must be empty when creating a new task");
-        }
         if (task.status() != null) {
             throw new IllegalArgumentException("Task status must be empty when creating a new task");
         }
-        var taskEntity = new TaskEntity(
-                null,
-                task.creatorId(),
-                task.assignedUserId(),
-                TaskStatus.CREATED,
-                task.createDateTime(),
-                task.deadlineDate(),
-                task.priority()
-        );
+        var taskEntity = datasourceMapper.toEntity(task);
+        taskEntity.setId(null);
+        taskEntity.setStatus(TaskStatus.CREATED);
+        taskEntity.setDoneDateTime(null);
         return datasourceMapper.toDomain(taskRepository.save(taskEntity));
     }
 
@@ -58,21 +57,12 @@ public class TaskService {
         if (updatedTask.deadlineDate().isBefore(updatedTask.createDateTime())) {
             throw new IllegalArgumentException("Deadline date cannot be before create date");
         }
-        if (updatedTask.id() != null) {
-            throw new IllegalArgumentException("Task ID must be empty when updating a new task");
-        }
-        if (taskEntity.getStatus() == TaskStatus.DONE) {
+        if (taskEntity.getStatus() == TaskStatus.DONE && updatedTask.status() != TaskStatus.IN_PROGRESS) {
             throw new IllegalArgumentException("You can't update completed task");
         }
-        var newTask = new TaskEntity(
-                taskEntity.getId(),
-                updatedTask.creatorId(),
-                updatedTask.assignedUserId(),
-                updatedTask.status(),
-                updatedTask.createDateTime(),
-                updatedTask.deadlineDate(),
-                updatedTask.priority()
-        );
+        var newTask = datasourceMapper.toEntity(updatedTask);
+        newTask.setId(taskEntity.getId());
+        newTask.setDoneDateTime(null);
         return datasourceMapper.toDomain(taskRepository.save(newTask));
     }
 
@@ -85,10 +75,13 @@ public class TaskService {
 
     @Transactional
     public void completeTask(Long id) {
-        if (!taskRepository.existsById(id)) {
-            throw new EntityNotFoundException("Task with id " + id + " does not exist");
+        TaskEntity taskEntity = taskRepository.findById(id).orElseThrow(() -> new EntityNotFoundException("Task with id " + id + " does not exist"));
+        if (taskEntity.getStatus() == TaskStatus.DONE) {
+            throw new IllegalStateException("Task with id " + id + " is already completed");
         }
-        taskRepository.setStatus(id, TaskStatus.DONE);
+        taskEntity.setStatus(TaskStatus.DONE);
+        taskEntity.setDoneDateTime(LocalDateTime.now());
+        taskRepository.save(taskEntity);
     }
 
     @Transactional
@@ -103,6 +96,26 @@ public class TaskService {
         if (taskRepository.countTasksByAssignedUserAndStatus(taskEntity.getAssignedUserId(), TaskStatus.IN_PROGRESS) > 4) {
             throw new IllegalStateException("Assigned user can't have more than 4 tasks IN_PROGRESS");
         }
-        taskRepository.setStatus(id, TaskStatus.IN_PROGRESS);
+        taskEntity.setStatus(TaskStatus.IN_PROGRESS);
+        taskRepository.save(taskEntity);
+    }
+
+    public List<Task> searchTasksByFilter(TaskSearchFilter filter) {
+        int pageSize = filter.pageSize() != null ? filter.pageSize() : 10;
+        int pageNum = filter.pageNum() != null ? filter.pageNum() : 0;
+
+        var pageable = Pageable.ofSize(pageSize).withPage(pageNum);
+
+        List<TaskEntity> entities = taskRepository.searchTasksByFilter(
+                filter.creatorId(),
+                filter.assignedUserId(),
+                filter.status(),
+                filter.priority(),
+                pageable
+        );
+
+        return entities.stream()
+                .map(datasourceMapper::toDomain)
+                .toList();
     }
 }
